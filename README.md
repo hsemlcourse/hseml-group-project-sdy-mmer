@@ -1,87 +1,113 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/kOqwghv0)
-# ML Project — [Название проекта]
+# ML Project - Otto Group Product Classification
 
-**Студент:** [ФИО / Student ID]
+**Студент:** Щагин Дмитрий Юрьевич
 
-**Группа:** [Группа]
-
-
-## Оглавление
-
-1. [Описание задачи](#описание-задачи)
-2. [Структура репозитория](#структура-репозитория)
-3. [Запуски](#быстрый-старт)
-4. [Данные](#данные)
-5. [Результаты](#результаты)
-7. [Отчёт](#отчёт)
-
+**Группа:** БИВ233
 
 ## Описание задачи
 
-<!-- Кратко опишите задачу: что предсказываем, какой датасет, метрика качества -->
+**Задача:** многоклассовая классификация товарной категории по анонимизированным числовым признакам продукта.
 
-**Задача:** [Классификация / Регрессия / Кластеризация / ...]
+**Датасет:** [Otto Group Product Classification Challenge](https://www.kaggle.com/competitions/otto-group-product-classification-challenge).
 
-**Датасет:** [Название и источник датасета]
-
-**Целевая метрика:** [Accuracy / F1 / RMSE / ...]
-
+**Целевая метрика:** multiclass log loss. Это основная метрика соревнования: модель должна выдавать вероятности для 9 классов, а не только номер класса. Дополнительно считаются accuracy и macro F1 для более понятной интерпретации качества.
 
 ## Структура репозитория
-Опишите структуру проекта, сохранив при этом верхнеуровневые папки. Можно добавить новые при необходимости.
-```
+
+```text
 .
 ├── data
-│   ├── processed               # Очищенные и обработанные данные
-│   └── raw                     # Исходные файлы
-├── models                      # Сохранённые модели 
+│   ├── raw                     # Исходные Kaggle CSV, не коммитятся
+│   └── processed               # Метрики, summary и submission, не коммитятся
+├── models                      # Сохраненные модели, не коммитятся
 ├── notebooks
-│   ├── 01_eda.ipynb            # EDA
-│   ├── 02_baseline.ipynb       # Baseline-модель
-│   └── 03_experiments.ipynb    # Эксперименты и ablation study
-├── presentation                # Презентация для защиты
+│   ├── 01_eda.ipynb            # EDA, очистка, визуализации, выводы
+│   └── 02_baseline.ipynb       # Baseline-модель без feature engineering
+├── presentation                # Материалы для защиты
 ├── report
-│   ├── images                  # Изображения для отчёта
-│   └── report.md               # Финальный отчёт
+│   ├── images                  # EDA-графики
+│   └── report.md               # Отчет по проекту
 ├── src
-│   ├── preprocessing.py        # Предобработка данных
-│   └── modeling.py             # Обучение и оценка моделей
+│   ├── baseline.py             # Baseline-модель
+│   ├── config.py               # Пути и random seed
+│   ├── data.py                 # Загрузка, валидация, summary
+│   └── eda.py                  # Первичные визуализации
 ├── tests
-│   └── test.py                 # Тесты пайплайна
+│   └── test_pipeline.py        # Тесты базовой логики
 ├── requirements.txt
 └── README.md
 ```
 
-## Запуск
+Главные артефакты CP1:
 
-Этот блок замените способом запуска вашего сервиса.
-```bash
-# 1. Клонировать репозиторий
-git clone <url>
-cd <repo-name>
+- [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb) — анализ датасета, проверка пропусков, дублей, типов, выбросов, визуализации и выводы.
+- [`notebooks/02_baseline.ipynb`](notebooks/02_baseline.ipynb) — подготовка split, обучение baseline-модели, метрики и сохранение submission.
 
-# 2. Создать виртуальное окружение
-python -m venv .venv
-source .venv/bin/activate   # Linux/macOS
-# .venv\Scripts\activate    # Windows
-
-# 3. Установить зависимости
-pip install -r requirements.txt
-```
+Папка `src/` оставлена как вспомогательная воспроизводимая кодовая база: те же базовые операции вынесены в модули и покрыты тестами.
 
 ## Данные
-- `data/raw/` — исходные файлы
-- `data/processed/` — предобработанные данные
+
+Файлы лежат локально в `data/raw/`:
+
+| Файл | Размер | Строки | Столбцы | Назначение |
+|---|---:|---:|---:|---|
+| `train.csv` | 12 MB | 61 878 | 95 | признаки + `target` |
+| `test.csv` | 27 MB | 144 368 | 94 | признаки без `target` |
+| `sampleSubmission.csv` | 3.3 MB | 144 368 | 10 | пример формата отправки |
 
 
-## Результаты
-Здесь коротко выпишите результаты.
-| Модель | [Метрика 1] | [Метрика 2] | Примечание |
-|--------|-------------|-------------|------------|
-| Baseline | — | — | |
-| Лучшая модель | — | — | |
+Как скачать заново:
+
+```bash
+python3 -m pip install kaggle
+
+# Один раз: принять правила соревнования на странице Kaggle и настроить токен.
+# Токен берется в Kaggle Account Settings -> API.
+# Legacy-вариант: положить kaggle.json в ~/.kaggle/kaggle.json
+
+kaggle competitions files otto-group-product-classification-challenge
+kaggle competitions download otto-group-product-classification-challenge -p data/raw
+unzip data/raw/otto-group-product-classification-challenge.zip -d data/raw
+```
+
+Команды `files` и `download` описаны в официальной документации [Kaggle CLI competitions](https://github.com/Kaggle/kaggle-cli/blob/main/docs/competitions.md).
+
+## Быстрый старт
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+
+# Основные CP1 notebooks можно открыть и выполнить в Jupyter/VS Code:
+jupyter notebook notebooks/01_eda.ipynb
+jupyter notebook notebooks/02_baseline.ipynb
+
+# Скриптовый запуск той же логики:
+python3 -m src.eda
+python3 -m src.baseline
+pytest
+flake8 src tests
+```
+
+После запуска baseline создаются:
+
+- `data/processed/dataset_summary.json`
+- `data/processed/baseline_metrics.json`
+- `data/processed/baseline_submission.csv`
+- `models/baseline_logreg.joblib`
+- графики в `report/images/`
+
+## Текущий результат CP1
+
+Baseline без feature engineering: `StandardScaler + LogisticRegression`, stratified split 70/15/15, `RANDOM_STATE=42`.
+
+| Split | Log loss | Accuracy | Macro F1 |
+|---|---:|---:|---:|
+| Validation | 0.6290 | 0.7662 | 0.7043 |
+| Holdout | 0.6449 | 0.7632 | 0.6985 |
 
 
-## Отчёт
+## Отчет
 
-Финальный отчёт: [`report/report.md`](report/report.md)
+Финальный отчет: [`report/report.md`](report/report.md)
