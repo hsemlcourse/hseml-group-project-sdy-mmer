@@ -3,6 +3,8 @@ from sklearn.pipeline import Pipeline
 
 from src.baseline import build_baseline_pipeline, make_train_val_test_split
 from src.data import OttoData, get_feature_columns, validate_otto_data
+from src.download_data import EXPECTED_FILES
+from src.experiments import add_engineered_features, build_experiment_specs, make_features
 
 
 def _small_otto_data() -> OttoData:
@@ -53,3 +55,49 @@ def test_split_preserves_rows_and_class_coverage() -> None:
 
     assert len(train) + len(validation) + len(holdout) == len(data.train)
     assert set(train["target"]) == set(data.train["target"])
+
+
+def test_engineered_features_are_added() -> None:
+    data = _small_otto_data()
+    feature_columns = get_feature_columns(data.train)
+
+    engineered = add_engineered_features(data.train, feature_columns)
+
+    assert list(engineered.columns) == [
+        "feat_1",
+        "feat_2",
+        "row_sum",
+        "nonzero_features",
+        "max_feature_value",
+        "mean_feature_value",
+    ]
+    assert engineered["row_sum"].iloc[0] == 1
+    assert engineered["nonzero_features"].iloc[0] == 1
+
+
+def test_feature_variants_have_expected_shapes() -> None:
+    data = _small_otto_data()
+    feature_columns = get_feature_columns(data.train)
+
+    raw = make_features(data.train, feature_columns, "raw")
+    engineered = make_features(data.train, feature_columns, "engineered")
+    log1p = make_features(data.train, feature_columns, "log1p")
+
+    assert raw.shape[1] == 2
+    assert engineered.shape[1] == 6
+    assert log1p.shape == raw.shape
+
+
+def test_cp2_experiment_specs_cover_required_models() -> None:
+    model_names = [spec.name for spec in build_experiment_specs(seed=42)]
+
+    assert "baseline_logreg_raw" in model_names
+    assert "pca30_logreg_raw" in model_names
+    assert "random_forest_engineered" in model_names
+    assert "extra_trees_engineered" in model_names
+    assert "hist_gradient_boosting_engineered" in model_names
+    assert len(model_names) >= 5
+
+
+def test_download_script_documents_expected_kaggle_files() -> None:
+    assert EXPECTED_FILES == ("train.csv", "test.csv", "sampleSubmission.csv")
