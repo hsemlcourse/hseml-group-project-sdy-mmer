@@ -5,6 +5,7 @@ from src.baseline import build_baseline_pipeline, make_train_val_test_split
 from src.data import OttoData, get_feature_columns, validate_otto_data
 from src.download_data import EXPECTED_FILES
 from src.experiments import add_engineered_features, build_experiment_specs, make_features
+from src.prediction import EXPECTED_FEATURES, payloads_to_frame, validate_feature_payload
 
 
 def _small_otto_data() -> OttoData:
@@ -101,3 +102,33 @@ def test_cp2_experiment_specs_cover_required_models() -> None:
 
 def test_download_script_documents_expected_kaggle_files() -> None:
     assert EXPECTED_FILES == ("train.csv", "test.csv", "sampleSubmission.csv")
+
+
+def test_prediction_payload_validation_accepts_expected_features() -> None:
+    payload = {feature: 0 for feature in EXPECTED_FEATURES}
+
+    validated = validate_feature_payload(payload)
+
+    assert list(validated) == list(EXPECTED_FEATURES)
+    assert all(value == 0 for value in validated.values())
+
+
+def test_prediction_payload_validation_rejects_missing_feature() -> None:
+    payload = {feature: 0 for feature in EXPECTED_FEATURES}
+    payload.pop("feat_93")
+
+    try:
+        validate_feature_payload(payload)
+    except ValueError as exc:
+        assert "Missing required features" in str(exc)
+    else:
+        raise AssertionError("Missing feature was not rejected.")
+
+
+def test_prediction_frame_preserves_feature_order() -> None:
+    payload = {feature: index for index, feature in enumerate(EXPECTED_FEATURES)}
+
+    frame = payloads_to_frame([payload])
+
+    assert list(frame.columns) == list(EXPECTED_FEATURES)
+    assert frame.shape == (1, 93)
